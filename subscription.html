@@ -318,7 +318,7 @@
                 </div>
 
                 <div class="plan-info-box">
-                    <span>Invoices This Month</span>
+                    <span>Invoices Today</span>
                     <strong id="invoiceUsage">
                         Loading...
                     </strong>
@@ -384,11 +384,11 @@
 
                 <div class="plan-price">
                     ₦0
-                    <small>/month</small>
+                    <small>/day</small>
                 </div>
 
                 <ul>
-                    <li>✓ 3 invoices per month</li>
+                    <li>✓ 3 invoices per Day</li>
                     <li>✓ Basic invoice creation</li>
                     <li>✓ Customer management</li>
                 </ul>
@@ -741,75 +741,72 @@ if (yearlyButton) {
         // LOAD INVOICE USAGE
         // ========================================
 
-        async function loadInvoiceUsage() {
+        // ========================================
+// LOAD DAILY INVOICE USAGE
+// ========================================
 
-            const firstDay = new Date();
+async function loadInvoiceUsage() {
 
-            firstDay.setDate(1);
+    const today = new Date();
 
-            firstDay.setHours(0, 0, 0, 0);
+    // Start of today (local time)
+    const startOfDay = new Date(today);
+    startOfDay.setHours(0, 0, 0, 0);
 
+    // Start of tomorrow
+    const startOfTomorrow = new Date(startOfDay);
+    startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
 
-            const nextMonth = new Date(
-                firstDay
-            );
+    const {
+        count,
+        error
+    } = await supabaseClient
+        .from("invoices")
+        .select("id", {
+            count: "exact",
+            head: true
+        })
+        .eq("user_id", currentUser.id)
+        .gte(
+            "created_at",
+            startOfDay.toISOString()
+        )
+        .lt(
+            "created_at",
+            startOfTomorrow.toISOString()
+        );
 
-            nextMonth.setMonth(
-                nextMonth.getMonth() + 1
-            );
+    if (error) {
 
+        console.error(
+            "Daily invoice usage error:",
+            error
+        );
 
-            const {
-                count,
-                error
-            } = await supabaseClient
-                .from("invoices")
-                .select("id", {
-                    count: "exact",
-                    head: true
-                })
-                .eq("user_id", currentUser.id)
-                .gte(
-                    "created_at",
-                    firstDay.toISOString()
-                )
-                .lt(
-                    "created_at",
-                    nextMonth.toISOString()
-                );
+        return;
 
+    }
 
-            if (error) {
+    const subscriptionText =
+        document
+            .getElementById("currentPlan")
+            .textContent;
 
-                console.error(
-                    "Invoice usage error:",
-                    error
-                );
+    if (subscriptionText === "Free") {
 
-                return;
+        document.getElementById("invoiceUsage").textContent =
+            (count || 0) + " / 3";
 
-            }
+    } else {
 
+        document.getElementById("invoiceUsage").textContent =
+            (count || 0) + " / Unlimited";
 
-            const subscriptionText =
-                document
-                    .getElementById("currentPlan")
-                    .textContent;
+    }
 
+}
 
-            if (subscriptionText === "Free") {
-
-                document.getElementById("invoiceUsage").textContent =
-                    (count || 0) + " / 3";
-
-            } else {
-
-                document.getElementById("invoiceUsage").textContent =
-                    (count || 0) + " / Unlimited";
-
-            }
-
-        }
+        
 
 
         // ========================================

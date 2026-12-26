@@ -1917,84 +1917,87 @@ async function saveInvoice() {
 
     }
 
-        // -----------------------------
-    // CHECK SUBSCRIPTION LIMIT
+
     // -----------------------------
+   // CHECK DAILY SUBSCRIPTION LIMIT
+   // -----------------------------
 
-    const {
-      data: subscription,
-      error: subscriptionError
-    } = await supabaseClient
-      .from("subscriptions")
-      .select("plan, status")
-      .eq("user_id", user.id)
-      .maybeSingle();
+const {
+  data: subscription,
+  error: subscriptionError
+} = await supabaseClient
+  .from("subscriptions")
+  .select("plan, status")
+  .eq("user_id", user.id)
+  .maybeSingle();
 
-    if (subscriptionError) {
-      throw subscriptionError;
-    }
+if (subscriptionError) {
+  throw subscriptionError;
+}
 
-    // If no subscription exists, treat the user as Free
-    const currentPlan =
-      subscription?.plan || "free";
+// If no subscription exists, treat the user as Free
+const currentPlan =
+  subscription?.plan || "free";
 
-    const currentStatus =
-      subscription?.status || "active";
+const currentStatus =
+  subscription?.status || "active";
 
-    // Only Free users have the 3 invoice limit
-    if (
-      currentPlan === "free" &&
-      currentStatus === "active"
-    ) {
+// Only Free users have the 3 invoices per day limit
+if (
+  currentPlan === "free" &&
+  currentStatus === "active"
+) {
 
-      const firstDayOfMonth = new Date();
+  // Start of today
+  const startOfDay = new Date();
 
-      firstDayOfMonth.setDate(1);
-      firstDayOfMonth.setHours(0, 0, 0, 0);
+  startOfDay.setHours(0, 0, 0, 0);
 
-      const nextMonth = new Date(
-        firstDayOfMonth
-      );
+  // Start of tomorrow
+  const startOfTomorrow = new Date(startOfDay);
 
-      nextMonth.setMonth(
-        nextMonth.getMonth() + 1
-      );
+  startOfTomorrow.setDate(
+    startOfTomorrow.getDate() + 1
+  );
 
-      const {
-        count: invoiceCount,
-        error: invoiceCountError
-      } = await supabaseClient
-        .from("invoices")
-        .select("id", {
-          count: "exact",
-          head: true
-        })
-        .eq("user_id", user.id)
-        .gte(
-          "created_at",
-          firstDayOfMonth.toISOString()
-        )
-        .lt(
-          "created_at",
-          nextMonth.toISOString()
-        );
+  // Count invoices created today
+  const {
+    count: invoiceCount,
+    error: invoiceCountError
+  } = await supabaseClient
+    .from("invoices")
+    .select("id", {
+      count: "exact",
+      head: true
+    })
+    .eq("user_id", user.id)
+    .gte(
+      "created_at",
+      startOfDay.toISOString()
+    )
+    .lt(
+      "created_at",
+      startOfTomorrow.toISOString()
+    );
 
-      if (invoiceCountError) {
-        throw invoiceCountError;
-      }
+  if (invoiceCountError) {
+    throw invoiceCountError;
+  }
 
-      if ((invoiceCount || 0) >= 3) {
+  // Stop after 3 invoices today
+  if ((invoiceCount || 0) >= 3) {
 
-        alert(
-          "You have reached the Free plan limit of 3 invoices this month. Please upgrade to Pro to create unlimited invoices."
-        );
+    alert(
+      "You have reached your Free plan limit of 3 invoices today. Please upgrade to Pro to create unlimited invoices."
+    );
 
-        return;
+    return;
 
-      }
+  }
 
-    }
+}
 
+  
 
     console.log(
       "Saving invoice for user:",
