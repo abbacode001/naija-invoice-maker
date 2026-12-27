@@ -1,120 +1,73 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
 
-<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <meta charset="UTF-8">
+    <title>Login - Naija Invoice Maker</title>
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
+    <link rel="stylesheet" href="auth.css" />
+  </head>
 
-  <title>Login - Naija Invoice Maker</title>
+  <body>
+    <main class="auth-container">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <span>₦</span>
+          Naija Invoice Maker
+        </div>
 
-  <link rel="stylesheet" href="auth.css">
+        <h1>Welcome back</h1>
 
-</head>
+        <p class="auth-subtitle">Login to manage your invoices.</p>
 
-<body>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginEmail"> Email Address </label>
 
-  <main class="auth-container">
+            <input
+              type="email"
+              id="loginEmail"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
 
-    <div class="auth-card">
+          <div class="form-group">
+            <label for="loginPassword"> Password </label>
 
-      <div class="auth-logo">
-        <span>₦</span>
-        Naija Invoice Maker
+            <input
+              type="password"
+              id="loginPassword"
+              placeholder="Your password"
+              required
+            />
+          </div>
+
+          <div class="forgot-password">
+            <a href="#" id="forgotPassword"> Forgot password? </a>
+          </div>
+
+          <div id="loginMessage" class="message"></div>
+
+          <button type="submit" class="auth-button" id="loginButton">
+            Login
+          </button>
+        </form>
+
+        <p class="auth-footer">
+          Don't have an account?
+
+          <a href="signup.html"> Create Account </a>
+        </p>
       </div>
+    </main>
 
-      <h1>Welcome back</h1>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-      <p class="auth-subtitle">
-        Login to manage your invoices.
-      </p>
+    <script src="supabase-confige.js"></script>
 
-
-      <form id="loginForm">
-
-        <div class="form-group">
-
-          <label for="loginEmail">
-            Email Address
-          </label>
-
-          <input
-            type="email"
-            id="loginEmail"
-            placeholder="you@example.com"
-            required
-          >
-
-        </div>
-
-
-        <div class="form-group">
-
-          <label for="loginPassword">
-            Password
-          </label>
-
-          <input
-            type="password"
-            id="loginPassword"
-            placeholder="Your password"
-            required
-          >
-
-        </div>
-
-
-        <div class="forgot-password">
-
-          <a href="#" id="forgotPassword">
-            Forgot password?
-          </a>
-
-        </div>
-
-
-        <div
-          id="loginMessage"
-          class="message"
-        ></div>
-
-
-        <button
-          type="submit"
-          class="auth-button"
-          id="loginButton"
-        >
-          Login
-        </button>
-
-      </form>
-
-
-      <p class="auth-footer">
-
-        Don't have an account?
-
-        <a href="signup.html">
-          Create Account
-        </a>
-
-      </p>
-
-    </div>
-
-  </main>
-
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <script src="supabase-confige.js"></script>
-
-  <script src="auth.js"></script>
-
-</body>
-
+    <script src="auth.js"></script>
+  </body>
 </html>

@@ -11,7 +11,6 @@ function openSidebar() {
   }
 }
 
-
 function closeSidebar() {
   const sidebar = document.getElementById("sidebar");
   const overlay = document.getElementById("sidebarOverlay");
@@ -24,7 +23,6 @@ function closeSidebar() {
     overlay.classList.remove("show");
   }
 }
-
 
 function toggleSidebar() {
   const sidebar = document.getElementById("sidebar");
@@ -40,32 +38,23 @@ function toggleSidebar() {
   }
 }
 
-
-document.addEventListener("keydown", function(event) {
-
+document.addEventListener("keydown", function (event) {
   if (event.key === "Escape") {
     closeSidebar();
   }
-
 });
 
-
-document.addEventListener("DOMContentLoaded", function() {
-
-  const logoutButton =
-    document.getElementById("sidebarLogoutBtn");
+document.addEventListener("DOMContentLoaded", function () {
+  const logoutButton = document.getElementById("sidebarLogoutBtn");
 
   if (!logoutButton) {
     return;
   }
 
-  logoutButton.addEventListener("click", async function() {
-
-    const { error } =
-      await supabaseClient.auth.signOut();
+  logoutButton.addEventListener("click", async function () {
+    const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
-
       console.error(error);
 
       alert("Unable to logout.");
@@ -74,7 +63,5 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     window.location.href = "login.html";
-
   });
-
 });

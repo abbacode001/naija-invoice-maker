@@ -2,124 +2,82 @@
 // NAIJA INVOICE MAKER - DASHBOARD
 // ======================================
 
-
 // --------------------------------------
 // CHECK LOGIN
 // --------------------------------------
 
 async function checkUser() {
-
   const {
-    data: {
-      user
-    },
-    error
+    data: { user },
+    error,
   } = await supabaseClient.auth.getUser();
 
-
   if (error || !user) {
-
     window.location.href = "login.html";
 
     return null;
-
   }
 
-
   return user;
-
 }
-
 
 // --------------------------------------
 // FORMAT NAIRA
 // --------------------------------------
 
 function formatNaira(amount) {
-
-  return new Intl.NumberFormat(
-    "en-NG",
-    {
-      style: "currency",
-      currency: "NGN",
-      minimumFractionDigits: 2
-    }
-  ).format(
-    Number(amount) || 0
-  );
-
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+  }).format(Number(amount) || 0);
 }
-
 
 // --------------------------------------
 // FORMAT DATE
 // --------------------------------------
 
 function formatDashboardDate(date) {
-
   if (!date) {
     return "-";
   }
 
-
-  return new Date(date).toLocaleDateString(
-    "en-NG",
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    }
-  );
-
+  return new Date(date).toLocaleDateString("en-NG", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
-
 
 // --------------------------------------
 // SHOW ERROR
 // --------------------------------------
 
 function showError(message) {
+  const errorElement = document.getElementById("errorMessage");
 
-  const errorElement =
-    document.getElementById("errorMessage");
+  errorElement.textContent = message;
 
-
-  errorElement.textContent =
-    message;
-
-
-  errorElement.style.display =
-    "block";
-
+  errorElement.style.display = "block";
 }
-
 
 // --------------------------------------
 // LOAD DASHBOARD
 // --------------------------------------
 
 async function loadDashboard() {
-
   try {
-
-    const user =
-      await checkUser();
-
+    const user = await checkUser();
 
     if (!user) {
       return;
     }
 
-
     // --------------------------------
     // WELCOME MESSAGE
     // --------------------------------
 
-    const welcomeText =
-      document.getElementById(
-        "welcomeText"
-      );
-
+    const welcomeText = document.getElementById("welcomeText");
 
     const displayName =
       user.user_metadata?.full_name ||
@@ -127,23 +85,18 @@ async function loadDashboard() {
       user.email ||
       "there";
 
-
-    welcomeText.textContent =
-      `Welcome back, ${displayName}!`;
-
+    welcomeText.textContent = `Welcome back, ${displayName}!`;
 
     // --------------------------------
     // LOAD INVOICES
     // --------------------------------
 
-    const {
-      data: invoices,
-      error: invoiceError
-    } = await supabaseClient
+    const { data: invoices, error: invoiceError } = await supabaseClient
 
       .from("invoices")
 
-      .select(`
+      .select(
+        `
         id,
         invoice_number,
         issue_date,
@@ -154,75 +107,47 @@ async function loadDashboard() {
         customers (
           name
         )
-      `)
-
-      .eq(
-        "user_id",
-        user.id
+      `,
       )
 
-      .order(
-        "created_at",
-        {
-          ascending: false
-        }
-      );
+      .eq("user_id", user.id)
 
+      .order("created_at", {
+        ascending: false,
+      });
 
     if (invoiceError) {
-
-      console.error(
-        invoiceError
-      );
+      console.error(invoiceError);
 
       throw invoiceError;
-
     }
-
 
     // --------------------------------
     // LOAD CUSTOMERS
     // --------------------------------
 
-    const {
-      count: customerCount,
-      error: customerError
-    } = await supabaseClient
+    const { count: customerCount, error: customerError } = await supabaseClient
 
       .from("customers")
 
-      .select(
-        "id",
-        {
-          count: "exact",
-          head: true
-        }
-      )
+      .select("id", {
+        count: "exact",
+        head: true,
+      })
 
-      .eq(
-        "user_id",
-        user.id
-      );
-
+      .eq("user_id", user.id);
 
     if (customerError) {
-
-      console.error(
-        customerError
-      );
+      console.error(customerError);
 
       throw customerError;
-
     }
-
 
     // --------------------------------
     // CALCULATE STATISTICS
     // --------------------------------
 
-    const invoiceList =
-      invoices || [];
-
+    const invoiceList = invoices || [];
 
     let paidAmount = 0;
 
@@ -236,258 +161,128 @@ async function loadDashboard() {
 
     let overdueCount = 0;
 
+    invoiceList.forEach(function (invoice) {
+      const amount = Number(invoice.total) || 0;
 
-    invoiceList.forEach(
-      function(invoice) {
+      const status = String(invoice.status || "").toLowerCase();
 
-        const amount =
-          Number(
-            invoice.total
-          ) || 0;
+      if (status === "paid") {
+        paidAmount += amount;
 
+        paidCount++;
+      } else if (status === "overdue") {
+        overdueAmount += amount;
 
-        const status =
-          String(
-            invoice.status || ""
-          ).toLowerCase();
+        overdueCount++;
+      } else {
+        unpaidAmount += amount;
 
-
-        if (status === "paid") {
-
-  paidAmount += amount;
-
-  paidCount++;
-
-} else if (status === "overdue") {
-
-  overdueAmount += amount;
-
-  overdueCount++;
-
-} else {
-
-  unpaidAmount += amount;
-
-  unpaidCount++;
-
-}
-
-  } 
-      );
-
-
+        unpaidCount++;
+      }
+    });
 
     // --------------------------------
     // DISPLAY STATISTICS
     // --------------------------------
 
-    document.getElementById(
-      "totalInvoices"
-    ).textContent =
-      invoiceList.length;
+    document.getElementById("totalInvoices").textContent = invoiceList.length;
 
+    document.getElementById("paidAmount").textContent = formatNaira(paidAmount);
 
-    document.getElementById(
-      "paidAmount"
-    ).textContent =
-      formatNaira(
-        paidAmount
-      );
+    document.getElementById("unpaidAmount").textContent =
+      formatNaira(unpaidAmount);
 
+    document.getElementById("overdueAmount").textContent =
+      formatNaira(overdueAmount);
 
-    document.getElementById(
-      "unpaidAmount"
-    ).textContent =
-      formatNaira(
-        unpaidAmount
-      );
+    document.getElementById("paidCount").textContent =
+      paidCount + (paidCount === 1 ? " paid invoice" : " paid invoices");
 
-      document.getElementById(
-  "overdueAmount"
-).textContent =
-  formatNaira(
-    overdueAmount
-  );
+    document.getElementById("unpaidCount").textContent =
+      unpaidCount +
+      (unpaidCount === 1 ? " unpaid invoice" : " unpaid invoices");
 
-  document.getElementById(
-  "paidCount"
-).textContent =
-  paidCount +
-  (paidCount === 1
-    ? " paid invoice"
-    : " paid invoices");
+    document.getElementById("overdueCount").textContent =
+      overdueCount +
+      (overdueCount === 1 ? " overdue invoice" : " overdue invoices");
 
-document.getElementById(
-  "unpaidCount"
-).textContent =
-  unpaidCount +
-  (unpaidCount === 1
-    ? " unpaid invoice"
-    : " unpaid invoices");
-
-document.getElementById(
-  "overdueCount"
-).textContent =
-  overdueCount +
-  (overdueCount === 1
-    ? " overdue invoice"
-    : " overdue invoices");
-
-
-    document.getElementById(
-      "totalCustomers"
-    ).textContent =
-      customerCount || 0;
-
+    document.getElementById("totalCustomers").textContent = customerCount || 0;
 
     // --------------------------------
     // DISPLAY INVOICES
     // --------------------------------
 
-    displayInvoices(
-      invoiceList
-    );
-
-
+    displayInvoices(invoiceList);
   } catch (error) {
+    console.error("Dashboard error:", error);
 
-    console.error(
-      "Dashboard error:",
-      error
-    );
-
-
-    showError(
-      "Unable to load dashboard: " +
-      error.message
-    );
-
-
+    showError("Unable to load dashboard: " + error.message);
   }
-
 }
-
 
 // --------------------------------------
 // DISPLAY INVOICES
 // --------------------------------------
 
-function displayInvoices(
-  invoices
-) {
+function displayInvoices(invoices) {
+  const loading = document.getElementById("loading");
 
-  const loading =
-    document.getElementById(
-      "loading"
-    );
+  const emptyState = document.getElementById("emptyState");
 
+  const tableContainer = document.getElementById("invoiceTableContainer");
 
-  const emptyState =
-    document.getElementById(
-      "emptyState"
-    );
+  const tableBody = document.getElementById("invoiceTableBody");
 
-
-  const tableContainer =
-    document.getElementById(
-      "invoiceTableContainer"
-    );
-
-
-  const tableBody =
-    document.getElementById(
-      "invoiceTableBody"
-    );
-
-
-  loading.style.display =
-    "none";
-
+  loading.style.display = "none";
 
   // No invoices
 
-  if (
-    !invoices ||
-    invoices.length === 0
-  ) {
+  if (!invoices || invoices.length === 0) {
+    emptyState.style.display = "block";
 
-    emptyState.style.display =
-      "block";
-
-    tableContainer.style.display =
-      "none";
+    tableContainer.style.display = "none";
 
     return;
-
   }
-
 
   // Show table
 
-  emptyState.style.display =
-    "none";
+  emptyState.style.display = "none";
 
-  tableContainer.style.display =
-    "block";
-
+  tableContainer.style.display = "block";
 
   // Only show latest 10
 
-  const recentInvoices =
-    invoices.slice(
-      0,
-      10
-    );
+  const recentInvoices = invoices.slice(0, 10);
 
+  tableBody.innerHTML = "";
 
-  tableBody.innerHTML =
-    "";
+  recentInvoices.forEach(function (invoice) {
+    const row = document.createElement("tr");
 
+    const customerName = invoice.customers?.name || "Customer";
 
-  recentInvoices.forEach(
-    function(invoice) {
+    const status = String(invoice.status || "Unpaid");
 
-      const row =
-        document.createElement(
-          "tr"
-        );
+    const statusClass =
+      status.toLowerCase() === "paid"
+        ? "status-paid"
+        : status.toLowerCase() === "unpaid"
+          ? "status-unpaid"
+          : status.toLowerCase() === "overdue"
+            ? "status-overdue"
+            : "status-default";
 
-
-      const customerName =
-        invoice.customers?.name ||
-        "Customer";
-
-
-      const status =
-        String(
-          invoice.status || "Unpaid"
-        );
-
-
-      const statusClass =
-        status.toLowerCase() === "paid"
-          ? "status-paid"
-          : status.toLowerCase() === "unpaid"
-            ? "status-unpaid"
-            : status.toLowerCase() === "overdue"
-              ? "status-overdue"
-              : "status-default";
-
-
-      row.innerHTML = `
+    row.innerHTML = `
 
         <td>
           <span class="invoice-number">
-            ${escapeHTML(
-              invoice.invoice_number || "-"
-            )}
+            ${escapeHTML(invoice.invoice_number || "-")}
           </span>
         </td>
 
         <td>
-          ${formatDashboardDate(
-            invoice.issue_date
-          )}
+          ${formatDashboardDate(invoice.issue_date)}
         </td>
 
         <td>
@@ -498,218 +293,106 @@ function displayInvoices(
 
         <td>
           <strong>
-            ${formatNaira(
-              invoice.total
-            )}
+            ${formatNaira(invoice.total)}
           </strong>
         </td>
 
       `;
 
-      row.style.cursor = "pointer";
+    row.style.cursor = "pointer";
 
-row.addEventListener(
-  "click",
-  function() {
+    row.addEventListener("click", function () {
+      window.location.href =
+        "invoice-view.html?id=" + encodeURIComponent(invoice.id);
+    });
 
-    window.location.href =
-      "invoice-view.html?id=" +
-      encodeURIComponent(
-        invoice.id
-      );
-
-  }
-);
-
-
-      tableBody.appendChild(
-        row
-      );
-
-    }
-  );
-
+    tableBody.appendChild(row);
+  });
 }
-
 
 // --------------------------------------
 // ESCAPE HTML
 // --------------------------------------
 
 function escapeHTML(value) {
-
   return String(value)
+    .replace(/&/g, "&amp;")
 
-    .replace(
-      /&/g,
-      "&amp;"
-    )
+    .replace(/</g, "&lt;")
 
-    .replace(
-      /</g,
-      "&lt;"
-    )
+    .replace(/>/g, "&gt;")
 
-    .replace(
-      />/g,
-      "&gt;"
-    )
+    .replace(/"/g, "&quot;")
 
-    .replace(
-      /"/g,
-      "&quot;"
-    )
-
-    .replace(
-      /'/g,
-      "&#039;"
-    );
-
+    .replace(/'/g, "&#039;");
 }
-
 
 // --------------------------------------
 // CREATE INVOICE
 // --------------------------------------
 
 function goToCreateInvoice() {
-
-  window.location.href =
-    "index.html";
-
+  window.location.href = "index.html";
 }
-
 
 // --------------------------------------
 // LOGOUT
 // --------------------------------------
 
 async function logout() {
-
   try {
-
-    const {
-      error
-    } = await supabaseClient.auth.signOut();
-
+    const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
-
       throw error;
-
     }
 
-
-    window.location.href =
-      "login.html";
-
-
+    window.location.href = "login.html";
   } catch (error) {
+    console.error("Logout error:", error);
 
-    console.error(
-      "Logout error:",
-      error
-    );
-
-
-    alert(
-      "Unable to logout: " +
-      error.message
-    );
-
+    alert("Unable to logout: " + error.message);
   }
-
 }
-
 
 // --------------------------------------
 // LOGOUT BUTTON
 // --------------------------------------
 
-document.addEventListener(
-  "DOMContentLoaded",
-  function() {
+document.addEventListener("DOMContentLoaded", function () {
+  const logoutButton = document.getElementById("logoutBtn");
 
-    const logoutButton =
-      document.getElementById(
-        "logoutBtn"
-      );
-
-
-    if (logoutButton) {
-
-      logoutButton.addEventListener(
-        "click",
-        logout
-      );
-
-    }
-
-
-    loadDashboard();
-
+  if (logoutButton) {
+    logoutButton.addEventListener("click", logout);
   }
-);
+
+  loadDashboard();
+});
 
 // --------------------------------------
 // INVOICE SEARCH
 // --------------------------------------
 
-document.addEventListener(
-  "DOMContentLoaded",
-  function() {
+document.addEventListener("DOMContentLoaded", function () {
+  const searchInput = document.getElementById("invoiceSearch");
 
-    const searchInput =
-      document.getElementById(
-        "invoiceSearch"
-      );
-
-    if (!searchInput) {
-      return;
-    }
-
-    searchInput.addEventListener(
-      "input",
-      function() {
-
-        const searchTerm =
-          searchInput.value
-            .toLowerCase()
-            .trim();
-
-        const rows =
-          document.querySelectorAll(
-            "#invoiceTableBody tr"
-          );
-
-        rows.forEach(
-          function(row) {
-
-            const rowText =
-              row.textContent
-                .toLowerCase();
-
-            if (
-              rowText.includes(
-                searchTerm
-              )
-            ) {
-
-              row.style.display =
-                "";
-
-            } else {
-
-              row.style.display =
-                "none";
-
-            }
-
-          }
-        );
-
-      }
-    );
-
+  if (!searchInput) {
+    return;
   }
-);
+
+  searchInput.addEventListener("input", function () {
+    const searchTerm = searchInput.value.toLowerCase().trim();
+
+    const rows = document.querySelectorAll("#invoiceTableBody tr");
+
+    rows.forEach(function (row) {
+      const rowText = row.textContent.toLowerCase();
+
+      if (rowText.includes(searchTerm)) {
+        row.style.display = "";
+      } else {
+        row.style.display = "none";
+      }
+    });
+  });
+});

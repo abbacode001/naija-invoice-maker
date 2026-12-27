@@ -3,117 +3,77 @@
 // INVOICE HISTORY
 // ======================================
 
-
 // --------------------------------------
 // CHECK LOGIN
 // --------------------------------------
 
 async function checkUser() {
-
   const {
-    data: {
-      user
-    },
-    error
+    data: { user },
+    error,
   } = await supabaseClient.auth.getUser();
 
-
   if (error || !user) {
-
-    window.location.href =
-      "login.html";
+    window.location.href = "login.html";
 
     return null;
-
   }
 
-
   return user;
-
 }
-
 
 // --------------------------------------
 // FORMAT NAIRA
 // --------------------------------------
 
 function formatNaira(amount) {
-
-  return new Intl.NumberFormat(
-    "en-NG",
-    {
-      style: "currency",
-      currency: "NGN",
-      minimumFractionDigits: 2
-    }
-  ).format(
-    Number(amount) || 0
-  );
-
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+  }).format(Number(amount) || 0);
 }
-
 
 // --------------------------------------
 // FORMAT DATE
 // --------------------------------------
 
 function formatDate(date) {
-
   if (!date) {
     return "-";
   }
 
-
-  return new Date(date)
-    .toLocaleDateString(
-      "en-NG",
-      {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      }
-    );
-
+  return new Date(date).toLocaleDateString("en-NG", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
-
 
 // --------------------------------------
 // ESCAPE HTML
 // --------------------------------------
 
 function escapeHTML(value) {
-
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
-
 }
-
 
 // --------------------------------------
 // SHOW ERROR
 // --------------------------------------
 
 function showError(message) {
+  const element = document.getElementById("errorMessage");
 
-  const element =
-    document.getElementById(
-      "errorMessage"
-    );
+  element.textContent = message;
 
-
-  element.textContent =
-    message;
-
-
-  element.style.display =
-    "block";
-
+  element.style.display = "block";
 }
-
 
 // --------------------------------------
 // LOAD INVOICES
@@ -121,28 +81,20 @@ function showError(message) {
 
 let allInvoices = [];
 
-
 async function loadInvoices() {
-
   try {
-
-    const user =
-      await checkUser();
-
+    const user = await checkUser();
 
     if (!user) {
       return;
     }
 
-
-    const {
-      data: invoices,
-      error
-    } = await supabaseClient
+    const { data: invoices, error } = await supabaseClient
 
       .from("invoices")
 
-      .select(`
+      .select(
+        `
         id,
         invoice_number,
         issue_date,
@@ -153,212 +105,98 @@ async function loadInvoices() {
         customers (
           name
         )
-      `)
-
-      .eq(
-        "user_id",
-        user.id
+      `,
       )
 
-      .order(
-        "created_at",
-        {
-          ascending: false
-        }
-      );
+      .eq("user_id", user.id)
 
+      .order("created_at", {
+        ascending: false,
+      });
 
     if (error) {
-
-      console.error(
-        "Invoice history error:",
-        error
-      );
+      console.error("Invoice history error:", error);
 
       throw error;
-
     }
 
+    allInvoices = invoices || [];
 
-    allInvoices =
-      invoices || [];
-
-
-    displayInvoices(
-      allInvoices
-    );
-
-
+    displayInvoices(allInvoices);
   } catch (error) {
+    console.error("Unable to load invoices:", error);
 
-    console.error(
-      "Unable to load invoices:",
-      error
-    );
+    document.getElementById("loading").style.display = "none";
 
-
-    document.getElementById(
-      "loading"
-    ).style.display =
-      "none";
-
-
-    showError(
-      "Unable to load invoices: " +
-      error.message
-    );
-
+    showError("Unable to load invoices: " + error.message);
   }
-
 }
-
 
 // --------------------------------------
 // DISPLAY INVOICES
 // --------------------------------------
 
-function displayInvoices(
-  invoices
-) {
+function displayInvoices(invoices) {
+  const loading = document.getElementById("loading");
 
-  const loading =
-    document.getElementById(
-      "loading"
-    );
+  const emptyState = document.getElementById("emptyState");
 
-  const emptyState =
-    document.getElementById(
-      "emptyState"
-    );
+  const tableContainer = document.getElementById("tableContainer");
 
-  const tableContainer =
-    document.getElementById(
-      "tableContainer"
-    );
+  const tableBody = document.getElementById("invoiceTableBody");
 
-  const tableBody =
-    document.getElementById(
-      "invoiceTableBody"
-    );
+  const resultsInfo = document.getElementById("resultsInfo");
 
-  const resultsInfo =
-    document.getElementById(
-      "resultsInfo"
-    );
+  loading.style.display = "none";
 
+  tableBody.innerHTML = "";
 
-  loading.style.display =
-    "none";
+  if (!invoices || invoices.length === 0) {
+    tableContainer.style.display = "none";
 
+    emptyState.style.display = "block";
 
-  tableBody.innerHTML =
-    "";
-
-
-  if (
-    !invoices ||
-    invoices.length === 0
-  ) {
-
-    tableContainer.style.display =
-      "none";
-
-    emptyState.style.display =
-      "block";
-
-    resultsInfo.textContent =
-      "0 invoices";
+    resultsInfo.textContent = "0 invoices";
 
     return;
-
   }
 
+  emptyState.style.display = "none";
 
-  emptyState.style.display =
-    "none";
+  tableContainer.style.display = "block";
 
-  tableContainer.style.display =
-    "block";
+  resultsInfo.textContent = `${invoices.length} invoice${
+    invoices.length === 1 ? "" : "s"
+  }`;
 
+  invoices.forEach(function (invoice) {
+    const row = document.createElement("tr");
 
-  resultsInfo.textContent =
-    `${invoices.length} invoice${
-      invoices.length === 1
-        ? ""
-        : "s"
-    }`;
+    const customerName = invoice.customers?.name || "Customer";
 
+    const status = String(invoice.status || "Unpaid");
 
-  invoices.forEach(
-    function(invoice) {
+    const statusLower = status.toLowerCase();
 
-      const row =
-        document.createElement(
-          "tr"
-        );
+    let statusClass = "status-default";
 
+    if (statusLower === "paid") {
+      statusClass = "status-paid";
+    } else if (statusLower === "unpaid") {
+      statusClass = "status-unpaid";
+    } else if (statusLower === "overdue") {
+      statusClass = "status-overdue";
+    } else if (statusLower === "draft") {
+      statusClass = "status-draft";
+    }
 
-      const customerName =
-        invoice.customers?.name ||
-        "Customer";
-
-
-      const status =
-        String(
-          invoice.status ||
-          "Unpaid"
-        );
-
-
-      const statusLower =
-        status.toLowerCase();
-
-
-      let statusClass =
-        "status-default";
-
-
-      if (
-        statusLower === "paid"
-      ) {
-
-        statusClass =
-          "status-paid";
-
-      } else if (
-        statusLower === "unpaid"
-      ) {
-
-        statusClass =
-          "status-unpaid";
-
-      } else if (
-        statusLower === "overdue"
-      ) {
-
-        statusClass =
-          "status-overdue";
-
-      } else if (
-        statusLower === "draft"
-      ) {
-
-        statusClass =
-          "status-draft";
-
-      }
-
-
-      row.innerHTML = `
+    row.innerHTML = `
 
         <td>
 
           <span class="invoice-number">
 
-            ${escapeHTML(
-              invoice.invoice_number ||
-              "-"
-            )}
+            ${escapeHTML(invoice.invoice_number || "-")}
 
           </span>
 
@@ -367,18 +205,14 @@ function displayInvoices(
 
         <td>
 
-          ${escapeHTML(
-            customerName
-          )}
+          ${escapeHTML(customerName)}
 
         </td>
 
 
         <td>
 
-          ${formatDate(
-            invoice.issue_date
-          )}
+          ${formatDate(invoice.issue_date)}
 
         </td>
 
@@ -387,9 +221,7 @@ function displayInvoices(
 
           <strong>
 
-            ${formatNaira(
-              invoice.total
-            )}
+            ${formatNaira(invoice.total)}
 
           </strong>
 
@@ -401,9 +233,7 @@ function displayInvoices(
           <span
             class="status-badge ${statusClass}">
 
-            ${escapeHTML(
-              status
-            )}
+            ${escapeHTML(status)}
 
           </span>
 
@@ -449,343 +279,170 @@ function displayInvoices(
 
       `;
 
-
-      tableBody.appendChild(
-        row
-      );
-
-    }
-  );
-
+    tableBody.appendChild(row);
+  });
 }
-
 
 // --------------------------------------
 // SEARCH + FILTER
 // --------------------------------------
 
 function filterInvoices() {
+  const search = document
+    .getElementById("searchInput")
+    .value.trim()
+    .toLowerCase();
 
-  const search =
-    document.getElementById(
-      "searchInput"
-    ).value
-      .trim()
-      .toLowerCase();
+  const status = document.getElementById("statusFilter").value;
 
+  const filtered = allInvoices.filter(function (invoice) {
+    const invoiceNumber = String(invoice.invoice_number || "").toLowerCase();
 
-  const status =
-    document.getElementById(
-      "statusFilter"
-    ).value;
+    const customerName = String(invoice.customers?.name || "").toLowerCase();
 
+    const matchesSearch =
+      !search ||
+      invoiceNumber.includes(search) ||
+      customerName.includes(search);
 
-  const filtered =
-    allInvoices.filter(
-      function(invoice) {
+    const matchesStatus = status === "all" || invoice.status === status;
 
-        const invoiceNumber =
-          String(
-            invoice.invoice_number ||
-            ""
-          ).toLowerCase();
+    return matchesSearch && matchesStatus;
+  });
 
-
-        const customerName =
-          String(
-            invoice.customers?.name ||
-            ""
-          ).toLowerCase();
-
-
-        const matchesSearch =
-          !search ||
-          invoiceNumber.includes(search) ||
-          customerName.includes(search);
-
-
-        const matchesStatus =
-          status === "all" ||
-          invoice.status === status;
-
-
-        return (
-          matchesSearch &&
-          matchesStatus
-        );
-
-      }
-    );
-
-
-  displayInvoices(
-    filtered
-  );
-
+  displayInvoices(filtered);
 }
-
 
 // --------------------------------------
 // VIEW INVOICE
 // --------------------------------------
 
-function viewInvoice(
-  invoiceId
-) {
-
+function viewInvoice(invoiceId) {
   window.location.href =
-    "invoice-view.html?id=" +
-    encodeURIComponent(
-      invoiceId
-    );
-
+    "invoice-view.html?id=" + encodeURIComponent(invoiceId);
 }
-
 
 // --------------------------------------
 // PRINT INVOICE
 // --------------------------------------
 
-function printInvoice(
-  invoiceId
-) {
-
+function printInvoice(invoiceId) {
   window.location.href =
-    "invoice-view.html?id=" +
-    encodeURIComponent(
-      invoiceId
-    ) +
-    "&print=true";
-
+    "invoice-view.html?id=" + encodeURIComponent(invoiceId) + "&print=true";
 }
-
 
 // --------------------------------------
 // DELETE INVOICE
 // --------------------------------------
 
-async function deleteInvoice(
-  invoiceId
-) {
-
-  const confirmed =
-    confirm(
-      "Are you sure you want to delete this invoice?"
-    );
-
+async function deleteInvoice(invoiceId) {
+  const confirmed = confirm("Are you sure you want to delete this invoice?");
 
   if (!confirmed) {
     return;
   }
 
-
   try {
-
-    const user =
-      await checkUser();
-
+    const user = await checkUser();
 
     if (!user) {
       return;
     }
 
-
     // Delete invoice items first
 
-    const {
-      error: itemsError
-    } = await supabaseClient
+    const { error: itemsError } = await supabaseClient
 
       .from("invoice_items")
 
       .delete()
 
-      .eq(
-        "invoice_id",
-        invoiceId
-      );
-
+      .eq("invoice_id", invoiceId);
 
     if (itemsError) {
-
-      console.error(
-        "Invoice items delete error:",
-        itemsError
-      );
+      console.error("Invoice items delete error:", itemsError);
 
       throw itemsError;
-
     }
-
 
     // Delete invoice
 
-    const {
-      error: invoiceError
-    } = await supabaseClient
+    const { error: invoiceError } = await supabaseClient
 
       .from("invoices")
 
       .delete()
 
-      .eq(
-        "id",
-        invoiceId
-      )
+      .eq("id", invoiceId)
 
-      .eq(
-        "user_id",
-        user.id
-      );
-
+      .eq("user_id", user.id);
 
     if (invoiceError) {
-
-      console.error(
-        "Invoice delete error:",
-        invoiceError
-      );
+      console.error("Invoice delete error:", invoiceError);
 
       throw invoiceError;
-
     }
 
-
-    alert(
-      "Invoice deleted successfully."
-    );
-
+    alert("Invoice deleted successfully.");
 
     await loadInvoices();
-
-
   } catch (error) {
+    console.error("Delete invoice error:", error);
 
-    console.error(
-      "Delete invoice error:",
-      error
-    );
-
-
-    alert(
-      "Unable to delete invoice:\n\n" +
-      error.message
-    );
-
+    alert("Unable to delete invoice:\n\n" + error.message);
   }
-
 }
-
 
 // --------------------------------------
 // NAVIGATION
 // --------------------------------------
 
 function goToDashboard() {
-
-  window.location.href =
-    "dashboard.html";
-
+  window.location.href = "dashboard.html";
 }
-
 
 function goToCreateInvoice() {
-
-  window.location.href =
-    "index.html";
-
+  window.location.href = "index.html";
 }
-
 
 // --------------------------------------
 // LOGOUT
 // --------------------------------------
 
 async function logout() {
-
   try {
-
-    const {
-      error
-    } = await supabaseClient.auth.signOut();
-
+    const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
       throw error;
     }
 
-
-    window.location.href =
-      "login.html";
-
-
+    window.location.href = "login.html";
   } catch (error) {
+    console.error("Logout error:", error);
 
-    console.error(
-      "Logout error:",
-      error
-    );
-
-
-    alert(
-      "Unable to logout: " +
-      error.message
-    );
-
+    alert("Unable to logout: " + error.message);
   }
-
 }
-
 
 // --------------------------------------
 // START PAGE
 // --------------------------------------
 
-document.addEventListener(
-  "DOMContentLoaded",
-  function() {
+document.addEventListener("DOMContentLoaded", function () {
+  const logoutButton = document.getElementById("logoutBtn");
 
-    const logoutButton =
-      document.getElementById(
-        "logoutBtn"
-      );
-
-
-    if (logoutButton) {
-
-      logoutButton.addEventListener(
-        "click",
-        logout
-      );
-
-    }
-
-
-    const searchInput =
-      document.getElementById(
-        "searchInput"
-      );
-
-
-    const statusFilter =
-      document.getElementById(
-        "statusFilter"
-      );
-
-
-    searchInput.addEventListener(
-      "input",
-      filterInvoices
-    );
-
-
-    statusFilter.addEventListener(
-      "change",
-      filterInvoices
-    );
-
-
-    loadInvoices();
-
+  if (logoutButton) {
+    logoutButton.addEventListener("click", logout);
   }
-);
+
+  const searchInput = document.getElementById("searchInput");
+
+  const statusFilter = document.getElementById("statusFilter");
+
+  searchInput.addEventListener("input", filterInvoices);
+
+  statusFilter.addEventListener("change", filterInvoices);
+
+  loadInvoices();
+});

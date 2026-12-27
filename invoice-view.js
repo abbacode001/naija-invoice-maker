@@ -3,157 +3,106 @@
 // SAVED INVOICE VIEW
 // ======================================
 
-
 // --------------------------------------
 // GET INVOICE ID FROM URL
 // --------------------------------------
 
-const urlParams =
-  new URLSearchParams(
-    window.location.search
-  );
+const urlParams = new URLSearchParams(window.location.search);
 
-const invoiceId =
-  urlParams.get("id");
-
+const invoiceId = urlParams.get("id");
 
 // --------------------------------------
 // FORMAT NAIRA
 // --------------------------------------
 
 function formatNaira(amount) {
-
-  return new Intl.NumberFormat(
-    "en-NG",
-    {
-      style: "currency",
-      currency: "NGN",
-      minimumFractionDigits: 2
-    }
-  ).format(
-    Number(amount) || 0
-  );
-
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+  }).format(Number(amount) || 0);
 }
-
 
 // --------------------------------------
 // FORMAT DATE
 // --------------------------------------
 
 function formatDate(date) {
-
   if (!date) {
     return "-";
   }
 
-  return new Date(date)
-    .toLocaleDateString(
-      "en-NG",
-      {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      }
-    );
-
+  return new Date(date).toLocaleDateString("en-NG", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
-
 
 // --------------------------------------
 // ESCAPE HTML
 // --------------------------------------
 
 function escapeHTML(value) {
-
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
-
 }
-
 
 // --------------------------------------
 // SHOW ERROR
 // --------------------------------------
 
 function showError(message) {
+  const errorElement = document.getElementById("errorMessage");
 
-  const errorElement =
-    document.getElementById(
-      "errorMessage"
-    );
+  errorElement.textContent = message;
 
-  errorElement.textContent =
-    message;
-
-  errorElement.style.display =
-    "block";
-
+  errorElement.style.display = "block";
 }
-
 
 // --------------------------------------
 // LOAD INVOICE
 // --------------------------------------
 
 async function loadInvoice() {
-
   try {
-
     if (!invoiceId) {
-
-      throw new Error(
-        "Invoice ID is missing."
-      );
-
+      throw new Error("Invoice ID is missing.");
     }
-
 
     // -------------------------------
     // CHECK LOGIN
     // -------------------------------
 
     const {
-      data: {
-        user
-      },
-      error: userError
-    } =
-      await supabaseClient.auth.getUser();
-
+      data: { user },
+      error: userError,
+    } = await supabaseClient.auth.getUser();
 
     if (userError) {
       throw userError;
     }
 
-
     if (!user) {
-
-      window.location.href =
-        "login.html";
+      window.location.href = "login.html";
 
       return;
-
     }
-
 
     // -------------------------------
     // GET INVOICE
     // -------------------------------
 
-    const {
-      data: invoice,
-      error: invoiceError
-    } =
-      await supabaseClient
+    const { data: invoice, error: invoiceError } = await supabaseClient
 
-        .from("invoices")
+      .from("invoices")
 
-        .select(`
+      .select(
+        `
           id,
           user_id,
           invoice_number,
@@ -174,317 +123,179 @@ async function loadInvoice() {
             email,
             address
           )
-        `)
+        `,
+      )
 
-        .eq(
-          "id",
-          invoiceId
-        )
+      .eq("id", invoiceId)
 
-        .eq(
-          "user_id",
-          user.id
-        )
+      .eq("user_id", user.id)
 
-        .single();
-
+      .single();
 
     if (invoiceError) {
       throw invoiceError;
     }
 
     // --------------------------------------
-// AUTOMATIC OVERDUE CHECK
-// --------------------------------------
+    // AUTOMATIC OVERDUE CHECK
+    // --------------------------------------
 
-if (
-  invoice.status === "Unpaid" &&
-  invoice.due_date
-) {
+    if (invoice.status === "Unpaid" && invoice.due_date) {
+      const today = new Date().toISOString().split("T")[0];
 
-  const today = new Date()
-    .toISOString()
-    .split("T")[0];
+      if (invoice.due_date < today) {
+        console.log("Invoice is overdue. Updating status...");
 
-  if (invoice.due_date < today) {
+        const { error: overdueError } = await supabaseClient
+          .from("invoices")
+          .update({
+            status: "Overdue",
+          })
+          .eq("id", invoice.id);
 
-    console.log(
-      "Invoice is overdue. Updating status..."
-    );
+        if (overdueError) {
+          console.error("Unable to update overdue status:", overdueError);
+        } else {
+          invoice.status = "Overdue";
 
-    const { error: overdueError } =
-      await supabaseClient
-        .from("invoices")
-        .update({
-          status: "Overdue"
-        })
-        .eq("id", invoice.id);
-
-    if (overdueError) {
-
-      console.error(
-        "Unable to update overdue status:",
-        overdueError
-      );
-
-    } else {
-
-      invoice.status = "Overdue";
-
-      console.log(
-        "Invoice marked as Overdue."
-      );
-
+          console.log("Invoice marked as Overdue.");
+        }
+      }
     }
-
-  }
-
-}
-
 
     // -------------------------------
     // GET ITEMS
     // -------------------------------
 
-    const {
-      data: invoiceItems,
-      error: itemsError
-    } =
-      await supabaseClient
+    const { data: invoiceItems, error: itemsError } = await supabaseClient
 
-        .from("invoice_items")
+      .from("invoice_items")
 
-        .select(`
+      .select(
+        `
           id,
           description,
           quantity,
           unit_price,
           total
-        `)
+        `,
+      )
 
-        .eq(
-          "invoice_id",
-          invoice.id
-        )
+      .eq("invoice_id", invoice.id)
 
-        .order(
-          "id",
-          {
-            ascending: true
-          }
-        );
-
+      .order("id", {
+        ascending: true,
+      });
 
     if (itemsError) {
       throw itemsError;
     }
 
-
     // -------------------------------
     // GET BUSINESS INFORMATION
     // -------------------------------
 
-    const {
-      data: business,
-      error: businessError
-    } =
-      await supabaseClient
+    const { data: business, error: businessError } = await supabaseClient
 
-        .from("businesses")
+      .from("businesses")
 
-        .select("*")
+      .select("*")
 
-        .eq(
-          "user_id",
-          user.id
-        )
+      .eq("user_id", user.id)
 
-        .maybeSingle();
-
+      .maybeSingle();
 
     if (businessError) {
       throw businessError;
     }
 
-
     // -------------------------------
     // DISPLAY BUSINESS
     // -------------------------------
 
-    document.getElementById(
-      "businessName"
-    ).textContent =
-      business?.business_name ||
-      "Your Business";
-
+    document.getElementById("businessName").textContent =
+      business?.business_name || "Your Business";
 
     const businessDetails = [];
 
-
     if (business?.phone) {
-
-      businessDetails.push(
-        business.phone
-      );
-
+      businessDetails.push(business.phone);
     }
-
 
     if (business?.email) {
-
-      businessDetails.push(
-        business.email
-      );
-
+      businessDetails.push(business.email);
     }
-
 
     if (business?.address) {
-
-      businessDetails.push(
-        business.address
-      );
-
+      businessDetails.push(business.address);
     }
 
-
-    document.getElementById(
-      "businessDetails"
-    ).innerHTML =
-      businessDetails
-        .map(
-          value =>
-            escapeHTML(value)
-        )
-        .join("<br>");
-
+    document.getElementById("businessDetails").innerHTML = businessDetails
+      .map((value) => escapeHTML(value))
+      .join("<br>");
 
     // -------------------------------
-// DISPLAY BUSINESS LOGO
-// -------------------------------
+    // DISPLAY BUSINESS LOGO
+    // -------------------------------
 
-const businessLogo =
-  document.getElementById(
-    "businessLogo"
-  );
+    const businessLogo = document.getElementById("businessLogo");
 
-if (
-  businessLogo &&
-  business?.logo_url
-) {
+    if (businessLogo && business?.logo_url) {
+      businessLogo.src = business.logo_url;
 
-  businessLogo.src =
-    business.logo_url;
+      businessLogo.style.display = "block";
+    } else if (businessLogo) {
+      businessLogo.src = "";
 
-  businessLogo.style.display =
-    "block";
-
-} else if (businessLogo) {
-
-  businessLogo.src = "";
-
-  businessLogo.style.display =
-    "none";
-
-}
-
+      businessLogo.style.display = "none";
+    }
 
     // -------------------------------
     // INVOICE INFORMATION
     // -------------------------------
 
-    document.getElementById(
-      "invoiceNumber"
-    ).textContent =
-      "Invoice #" +
-      (
-        invoice.invoice_number ||
-        ""
-      );
+    document.getElementById("invoiceNumber").textContent =
+      "Invoice #" + (invoice.invoice_number || "");
 
+    document.getElementById("invoiceDate").textContent = formatDate(
+      invoice.issue_date,
+    );
 
-    document.getElementById(
-      "invoiceDate"
-    ).textContent =
-      formatDate(
-        invoice.issue_date
-      );
-
-
-    document.getElementById(
-      "dueDate"
-    ).textContent =
-      formatDate(
-        invoice.due_date
-      );
-
+    document.getElementById("dueDate").textContent = formatDate(
+      invoice.due_date,
+    );
 
     // -------------------------------
     // CUSTOMER
     // -------------------------------
 
-    const customer =
-      invoice.customers;
+    const customer = invoice.customers;
 
-
-    document.getElementById(
-      "customerDetails"
-    ).innerHTML = `
+    document.getElementById("customerDetails").innerHTML = `
 
       <strong>
-        ${escapeHTML(
-          customer?.name ||
-          "Customer"
-        )}
+        ${escapeHTML(customer?.name || "Customer")}
       </strong>
 
-      ${
-        customer?.phone
-          ? `<br>${escapeHTML(
-              customer.phone
-            )}`
-          : ""
-      }
+      ${customer?.phone ? `<br>${escapeHTML(customer.phone)}` : ""}
 
-      ${
-        customer?.email
-          ? `<br>${escapeHTML(
-              customer.email
-            )}`
-          : ""
-      }
+      ${customer?.email ? `<br>${escapeHTML(customer.email)}` : ""}
 
-      ${
-        customer?.address
-          ? `<br>${escapeHTML(
-              customer.address
-            )}`
-          : ""
-      }
+      ${customer?.address ? `<br>${escapeHTML(customer.address)}` : ""}
 
     `;
-
 
     // -------------------------------
     // STATUS
     // -------------------------------
 
-    const status =
-      invoice.status ||
-      "Unpaid";
+    const status = invoice.status || "Unpaid";
 
+    const statusClass = status.toLowerCase();
 
-    const statusClass =
-      status.toLowerCase();
+    document.getElementById("invoiceStatus").innerHTML = `
 
-
-    document.getElementById(
-      "invoiceStatus"
-    ).innerHTML = `
-
-      <span class="status status-${escapeHTML(
-        statusClass
-      )}">
+      <span class="status status-${escapeHTML(statusClass)}">
 
         ${escapeHTML(status)}
 
@@ -492,250 +303,128 @@ if (
 
     `;
 
-
     // -------------------------------
     // ITEMS
     // -------------------------------
 
-    const itemsBody =
-      document.getElementById(
-        "itemsBody"
-      );
+    const itemsBody = document.getElementById("itemsBody");
 
+    itemsBody.innerHTML = "";
 
-    itemsBody.innerHTML =
-      "";
+    (invoiceItems || []).forEach(function (item) {
+      const row = document.createElement("tr");
 
-
-    (invoiceItems || [])
-      .forEach(
-        function(item) {
-
-          const row =
-            document.createElement(
-              "tr"
-            );
-
-
-          row.innerHTML = `
+      row.innerHTML = `
 
             <td>
-              ${escapeHTML(
-                item.description
-              )}
+              ${escapeHTML(item.description)}
             </td>
 
             <td class="text-right">
-              ${Number(
-                item.quantity
-              )}
+              ${Number(item.quantity)}
             </td>
 
             <td class="text-right">
-              ${formatNaira(
-                item.unit_price
-              )}
+              ${formatNaira(item.unit_price)}
             </td>
 
             <td class="text-right">
-              ${formatNaira(
-                item.total
-              )}
+              ${formatNaira(item.total)}
             </td>
 
           `;
 
-
-          itemsBody.appendChild(
-            row
-          );
-
-        }
-      );
-
+      itemsBody.appendChild(row);
+    });
 
     // -------------------------------
     // TOTALS
     // -------------------------------
 
-    document.getElementById(
-      "subtotal"
-    ).textContent =
-      formatNaira(
-        invoice.subtotal
-      );
-
+    document.getElementById("subtotal").textContent = formatNaira(
+      invoice.subtotal,
+    );
 
     let discountAmount = 0;
 
-
-    if (
-      invoice.discount_type ===
-      "percentage"
-    ) {
-
+    if (invoice.discount_type === "percentage") {
       discountAmount =
-        (
-          Number(invoice.subtotal) *
-          Number(invoice.discount_value)
-        ) / 100;
-
-    } else if (
-      invoice.discount_type ===
-      "fixed"
-    ) {
-
-      discountAmount =
-        Number(
-          invoice.discount_value
-        );
-
+        (Number(invoice.subtotal) * Number(invoice.discount_value)) / 100;
+    } else if (invoice.discount_type === "fixed") {
+      discountAmount = Number(invoice.discount_value);
     }
 
+    document.getElementById("discount").textContent =
+      "- " + formatNaira(discountAmount);
 
-    document.getElementById(
-      "discount"
-    ).textContent =
-      "- " +
-      formatNaira(
-        discountAmount
-      );
+    document.getElementById("vatLabel").textContent =
+      "VAT (" + Number(invoice.vat_percentage || 0) + "%)";
 
+    document.getElementById("vat").textContent = formatNaira(
+      invoice.vat_amount,
+    );
 
-    document.getElementById(
-      "vatLabel"
-    ).textContent =
-      "VAT (" +
-      Number(
-        invoice.vat_percentage || 0
-      ) +
-      "%)";
-
-
-    document.getElementById(
-      "vat"
-    ).textContent =
-      formatNaira(
-        invoice.vat_amount
-      );
-
-
-    document.getElementById(
-      "total"
-    ).textContent =
-      formatNaira(
-        invoice.total
-      );
-
+    document.getElementById("total").textContent = formatNaira(invoice.total);
 
     // -------------------------------
     // NOTES
     // -------------------------------
 
-    const notesSection =
-      document.getElementById(
-        "notesSection"
-      );
-
+    const notesSection = document.getElementById("notesSection");
 
     if (invoice.notes) {
-
-      document.getElementById(
-        "notes"
-      ).textContent =
-        invoice.notes;
-
+      document.getElementById("notes").textContent = invoice.notes;
     } else {
-
-      notesSection.style.display =
-        "none";
-
+      notesSection.style.display = "none";
     }
-
 
     // -------------------------------
     // SHOW INVOICE
     // -------------------------------
 
-    document.getElementById(
-      "loading"
-    ).style.display =
-      "none";
+    document.getElementById("loading").style.display = "none";
 
-
-    document.getElementById(
-      "invoicePaper"
-    ).style.display =
-      "block";
-
+    document.getElementById("invoicePaper").style.display = "block";
 
     // -------------------------------
     // AUTO PRINT
     // -------------------------------
 
-    if (
-      urlParams.get("print") ===
-      "true"
-    ) {
-
-      setTimeout(
-        function() {
-
-          window.print();
-
-        },
-        500
-      );
-
+    if (urlParams.get("print") === "true") {
+      setTimeout(function () {
+        window.print();
+      }, 500);
     }
-
   } catch (error) {
+    console.error("Unable to load invoice:", error);
 
-    console.error(
-      "Unable to load invoice:",
-      error
-    );
+    document.getElementById("loading").style.display = "none";
 
-
-    document.getElementById(
-      "loading"
-    ).style.display =
-      "none";
-
-
-    showError(
-      "Unable to load invoice: " +
-      error.message
-    );
-
+    showError("Unable to load invoice: " + error.message);
   }
-
 }
-
 
 // --------------------------------------
 // PRINT
 // --------------------------------------
 
 function printInvoice() {
-
   window.print();
-
 }
 // --------------------------------------
 // WHATSAPP SHARE
 // --------------------------------------
 
 function shareInvoiceWhatsApp() {
+  const invoiceNumber = document
+    .getElementById("invoiceNumber")
+    .textContent.trim();
 
-  const invoiceNumber =
-    document.getElementById("invoiceNumber").textContent.trim();
+  const customerDetails = document
+    .getElementById("customerDetails")
+    .textContent.trim();
 
-  const customerDetails =
-    document.getElementById("customerDetails").textContent.trim();
-
-  const totalAmount =
-    document.getElementById("total").textContent.trim();
+  const totalAmount = document.getElementById("total").textContent.trim();
 
   const message =
     `Hello ${customerDetails},\n\n` +
@@ -743,67 +432,47 @@ function shareInvoiceWhatsApp() {
     `Total Amount: ${totalAmount}\n\n` +
     `Thank you for your business.`;
 
-  const whatsappURL =
-    "https://wa.me/?text=" +
-    encodeURIComponent(message);
+  const whatsappURL = "https://wa.me/?text=" + encodeURIComponent(message);
 
-  window.open(
-    whatsappURL,
-    "_blank"
-  );
-
+  window.open(whatsappURL, "_blank");
 }
-
 
 // --------------------------------------
 // BACK
 // --------------------------------------
 
 function goBack() {
-
   window.history.back();
-
 }
-
 
 // --------------------------------------
 // HISTORY
 // --------------------------------------
 
 function goToHistory() {
-
-  window.location.href =
-    "invoice-history.html";
-
+  window.location.href = "invoice-history.html";
 }
-
 
 // --------------------------------------
 // START
 // --------------------------------------
 
-document.addEventListener(
-  "DOMContentLoaded",
-  function() {
-
-    loadInvoice();
-
-  }
-);
+document.addEventListener("DOMContentLoaded", function () {
+  loadInvoice();
+});
 
 // --------------------------------------
 // MARK INVOICE AS PAID
 // --------------------------------------
 
 async function markInvoiceAsPaid() {
-
   if (!invoiceId) {
     alert("Invoice ID not found.");
     return;
   }
 
   const confirmPaid = confirm(
-    "Are you sure you want to mark this invoice as paid?"
+    "Are you sure you want to mark this invoice as paid?",
   );
 
   if (!confirmPaid) {
@@ -811,11 +480,10 @@ async function markInvoiceAsPaid() {
   }
 
   try {
-
     const { error } = await supabaseClient
       .from("invoices")
       .update({
-        status: "Paid"
+        status: "Paid",
       })
       .eq("id", invoiceId);
 
@@ -829,14 +497,10 @@ async function markInvoiceAsPaid() {
 
     // Reload the invoice so the status changes immediately
     await loadInvoice();
-
   } catch (error) {
-
     console.error("Unexpected error:", error);
     alert("Something went wrong while updating the invoice.");
-
   }
-
 }
 
 // --------------------------------------
@@ -844,19 +508,13 @@ async function markInvoiceAsPaid() {
 // --------------------------------------
 
 function editInvoice() {
-
   if (!invoiceId) {
-
     alert("Invoice ID not found.");
 
     return;
-
   }
 
-  window.location.href =
-    "index.html?edit=" +
-    encodeURIComponent(invoiceId);
-
+  window.location.href = "index.html?edit=" + encodeURIComponent(invoiceId);
 }
 
 // ========================================
@@ -864,22 +522,17 @@ function editInvoice() {
 // ========================================
 
 function duplicateInvoice() {
-
   if (!invoiceId) {
     alert("Invoice ID not found.");
     return;
   }
 
-  const confirmDuplicate =
-    confirm(
-      "Do you want to duplicate this invoice?"
-    );
+  const confirmDuplicate = confirm("Do you want to duplicate this invoice?");
 
   if (!confirmDuplicate) {
     return;
   }
 
   window.location.href =
-    "index.html?duplicate=" +
-    encodeURIComponent(invoiceId);
+    "index.html?duplicate=" + encodeURIComponent(invoiceId);
 }

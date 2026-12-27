@@ -577,17 +577,12 @@ textarea {
 }
 
 @media (min-width: 900px) {
-
   .sidebar.open {
     transform: translateX(0);
   }
-
 }
 
-
-
 @media (max-width: 1100px) {
-
   .invoice-layout {
     grid-template-columns: 1fr;
   }
@@ -595,12 +590,10 @@ textarea {
   .preview-section {
     position: static;
   }
-
 }
 
 @media (max-width: 650px) {
-
-    .navbar {
+  .navbar {
     height: auto;
     min-height: 70px;
     padding: 12px 15px;
@@ -788,11 +781,8 @@ textarea {
   .invoice-footer {
     margin-top: 35px;
   }
-
-
 }
 @media print {
-
   body {
     background: white;
   }
@@ -830,6 +820,4 @@ textarea {
     size: A4;
     margin: 0;
   }
-
 }
-
