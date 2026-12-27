@@ -124,7 +124,7 @@ if (signupForm) {
           setTimeout(() => {
 
             window.location.href =
-              "index.html";
+              "https://abbacode001.github.io/naija-invoice-maker/index.html";
 
           }, 1500);
 
