@@ -34,8 +34,7 @@ body {
 
   border: 1px solid #e2e8e4;
 
-  box-shadow:
-    0 10px 40px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
 }
 
 .auth-logo {
@@ -115,8 +114,7 @@ body {
 .form-group input:focus {
   border-color: #008751;
 
-  box-shadow:
-    0 0 0 3px rgba(0, 135, 81, 0.08);
+  box-shadow: 0 0 0 3px rgba(0, 135, 81, 0.08);
 }
 
 .auth-button {
@@ -209,7 +207,6 @@ body {
 }
 
 @media (max-width: 500px) {
-
   .auth-card {
     padding: 28px 20px;
   }
@@ -217,5 +214,4 @@ body {
   .auth-card h1 {
     font-size: 24px;
   }
-
 }

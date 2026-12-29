@@ -49,7 +49,7 @@ if (signupForm) {
             full_name: fullName,
           },
 
-          emailRedirectTo: window.location.origin + "/login.html",
+          emailRedirectTo: "https://naijainvoicemaker.com.ng/login.html",
         },
       });
 
