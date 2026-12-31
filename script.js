@@ -1123,7 +1123,19 @@ function printInvoice() {
 // WHATSAPP
 // ===============================
 
-function shareWhatsApp() {
+async function shareWhatsApp() {
+  const invoiceElement = document.getElementById("invoicePreview");
+
+  if (!invoiceElement) {
+    alert("Invoice preview not found.");
+    return;
+  }
+
+  if (typeof html2pdf === "undefined") {
+    alert("PDF library not loaded. Please refresh the page.");
+    return;
+  }
+
   const customerName =
     document.getElementById("customerName").value || "Customer";
 
@@ -1132,17 +1144,72 @@ function shareWhatsApp() {
 
   const totals = calculateTotals();
 
-  const message = `Hello ${customerName},
+  const message =
+    `Hello ${customerName},\n\n` +
+    `Please find your invoice ${invoiceNumber} attached.\n` +
+    `Total Amount: ${formatCurrency(totals.total)}\n\n` +
+    `Thank you for your business.`;
 
-Your invoice ${invoiceNumber} from Naija Invoice Maker is ready.
+  const safeInvoiceNumber = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_");
+  const filename = `${safeInvoiceNumber}.pdf`;
 
-Total Amount: ${formatCurrency(totals.total)}
+  try {
+    const pdfBlob = await html2pdf()
+      .set({
+        margin: 10,
+        filename: filename,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: {
+          unit: "mm",
+          format: "a4",
+          orientation: "portrait",
+        },
+      })
+      .from(invoiceElement)
+      .outputPdf("blob");
 
-Thank you for your business.`;
+    const pdfFile = new File([pdfBlob], filename, {
+      type: "application/pdf",
+    });
 
-  const url = "https://wa.me/?text=" + encodeURIComponent(message);
+    if (
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare({ files: [pdfFile] })
+    ) {
+      await navigator.share({
+        files: [pdfFile],
+        title: `Invoice ${invoiceNumber}`,
+        text: message,
+      });
+    } else {
+      const downloadUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement("a");
 
-  window.open(url, "_blank");
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(message),
+        "_blank",
+      );
+
+      alert(
+        "Your invoice PDF has been downloaded. Attach it manually in WhatsApp.",
+      );
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      console.error("PDF sharing error:", error);
+      alert("Unable to generate or share the invoice PDF.");
+    }
+  }
 }
 
 // ========================================
