@@ -332,7 +332,7 @@ function escapeHTML(value) {
 // --------------------------------------
 
 function goToCreateInvoice() {
-  window.location.href = "index.html";
+  window.location.href = "create-invoice.html";
 }
 
 // --------------------------------------
