@@ -418,13 +418,8 @@ function printInvoice() {
 async function shareInvoiceWhatsApp() {
   const invoiceElement = document.getElementById("invoicePaper");
 
-  if (!invoiceElement) {
-    alert("Invoice not found.");
-    return;
-  }
-
-  if (typeof html2pdf === "undefined") {
-    alert("PDF library not loaded. Please refresh the page.");
+  if (!invoiceElement || typeof html2pdf === "undefined") {
+    alert("Invoice or PDF library not found.");
     return;
   }
 
@@ -444,36 +439,9 @@ async function shareInvoiceWhatsApp() {
     `Total Amount: ${totalAmount}\n\n` +
     `Thank you for your business.`;
 
-  const safeInvoiceNumber = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_");
-
-  const filename = `${safeInvoiceNumber}.pdf`;
+  const filename = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_") + ".pdf";
 
   try {
-    // SECOND TAP: Share the generated PDF.
-    if (shareInvoiceWhatsApp.pendingFile) {
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({
-          files: [shareInvoiceWhatsApp.pendingFile],
-        })
-      ) {
-        const sharePromise = navigator.share({
-          files: [shareInvoiceWhatsApp.pendingFile],
-          title: `Invoice ${invoiceNumber}`,
-          text: message,
-        });
-
-        await sharePromise;
-        shareInvoiceWhatsApp.pendingFile = null;
-        return;
-      }
-
-      alert("File sharing is not supported. Downloading your PDF instead.");
-      shareInvoiceWhatsApp.pendingFile = null;
-    }
-
-    // FIRST TAP: Generate PDF.
     const pdfBlob = await html2pdf()
       .set({
         margin: 10,
@@ -489,65 +457,25 @@ async function shareInvoiceWhatsApp() {
       .from(invoiceElement)
       .outputPdf("blob");
 
-    const pdfFile = new File([pdfBlob], filename, {
-      type: "application/pdf",
-    });
+    const downloadUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement("a");
 
-    if (
-      navigator.share &&
-      navigator.canShare &&
-      navigator.canShare({ files: [pdfFile] })
-    ) {
-      shareInvoiceWhatsApp.pendingFile = pdfFile;
+    link.href = downloadUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 
-      alert("Your PDF is ready! Tap the WhatsApp button again to share it.");
-    } else {
-      const downloadUrl = URL.createObjectURL(pdfBlob);
-      const link = document.createElement("a");
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
 
-      link.href = downloadUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+    alert(
+      "Invoice PDF downloaded! Open WhatsApp and attach the PDF from your Downloads folder.",
+    );
 
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
-
-      window.open(
-        "https://wa.me/?text=" + encodeURIComponent(message),
-        "_blank",
-      );
-
-      alert("PDF downloaded. Attach it manually in WhatsApp.");
-    }
+    window.location.href = "https://wa.me/?text=" + encodeURIComponent(message);
   } catch (error) {
-    if (error.name === "NotAllowedError" && shareInvoiceWhatsApp.pendingFile) {
-      const downloadUrl = URL.createObjectURL(shareInvoiceWhatsApp.pendingFile);
-
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = shareInvoiceWhatsApp.pendingFile.name;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
-
-      shareInvoiceWhatsApp.pendingFile = null;
-
-      window.open(
-        "https://wa.me/?text=" + encodeURIComponent(message),
-        "_blank",
-      );
-
-      alert("PDF downloaded. Attach it manually in WhatsApp.");
-      return;
-    }
-
-    if (error.name !== "AbortError") {
-      console.error("PDF sharing error:", error);
-      alert("PDF Error: " + error.name + " - " + error.message);
-    }
+    console.error("Invoice PDF error:", error);
+    alert("PDF generation failed: " + error.message);
   }
 }
 
