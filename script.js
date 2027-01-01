@@ -281,17 +281,25 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   loadExistingCustomers();
 
-  document
-    .getElementById("existingCustomerSelect")
-    .addEventListener("change", function () {
+  const existingCustomerSelect = document.getElementById(
+    "existingCustomerSelect",
+  );
+
+  if (existingCustomerSelect) {
+    existingCustomerSelect.addEventListener("change", function () {
       selectExistingCustomer(this.value);
     });
-  document
-    .getElementById("addNewCustomerBtn")
-    .addEventListener("click", function () {
+  }
+
+  const addNewCustomerBtn = document.getElementById("addNewCustomerBtn");
+
+  if (addNewCustomerBtn) {
+    addNewCustomerBtn.addEventListener("click", function () {
       selectedCustomerId = null;
 
-      document.getElementById("existingCustomerSelect").value = "";
+      if (existingCustomerSelect) {
+        existingCustomerSelect.value = "";
+      }
 
       document.getElementById("customerName").value = "";
       document.getElementById("customerPhone").value = "";
@@ -302,6 +310,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       document.getElementById("customerName").focus();
     });
+  }
 });
 
 // ========================================
