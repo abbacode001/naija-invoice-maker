@@ -1232,6 +1232,29 @@ async function shareWhatsApp() {
       alert("PDF downloaded. Attach it manually in WhatsApp.");
     }
   } catch (error) {
+    if (error.name === "NotAllowedError" && shareWhatsApp.pendingFile) {
+      const downloadUrl = URL.createObjectURL(shareWhatsApp.pendingFile);
+
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = shareWhatsApp.pendingFile.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+
+      shareWhatsApp.pendingFile = null;
+
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(message),
+        "_blank",
+      );
+
+      alert("PDF downloaded. Attach it manually in WhatsApp.");
+      return;
+    }
+
     if (error.name !== "AbortError") {
       console.error("PDF sharing error:", error);
       alert("PDF Error: " + error.name + " - " + error.message);

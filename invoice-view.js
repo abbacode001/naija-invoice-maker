@@ -464,8 +464,8 @@ async function shareInvoiceWhatsApp() {
           text: message,
         });
 
-        shareInvoiceWhatsApp.pendingFile = null;
         await sharePromise;
+        shareInvoiceWhatsApp.pendingFile = null;
         return;
       }
 
@@ -521,6 +521,29 @@ async function shareInvoiceWhatsApp() {
       alert("PDF downloaded. Attach it manually in WhatsApp.");
     }
   } catch (error) {
+    if (error.name === "NotAllowedError" && shareInvoiceWhatsApp.pendingFile) {
+      const downloadUrl = URL.createObjectURL(shareInvoiceWhatsApp.pendingFile);
+
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = shareInvoiceWhatsApp.pendingFile.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+
+      shareInvoiceWhatsApp.pendingFile = null;
+
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(message),
+        "_blank",
+      );
+
+      alert("PDF downloaded. Attach it manually in WhatsApp.");
+      return;
+    }
+
     if (error.name !== "AbortError") {
       console.error("PDF sharing error:", error);
       alert("PDF Error: " + error.name + " - " + error.message);
