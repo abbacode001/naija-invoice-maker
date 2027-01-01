@@ -1159,10 +1159,32 @@ async function shareWhatsApp() {
     `Total Amount: ${formatCurrency(totals.total)}\n\n` +
     `Thank you for your business.`;
 
-  const safeInvoiceNumber = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_");
-  const filename = `${safeInvoiceNumber}.pdf`;
+  const filename = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_") + ".pdf";
 
   try {
+    // SECOND TAP: Share the already-generated PDF.
+    if (shareWhatsApp.pendingFile) {
+      if (
+        navigator.share &&
+        navigator.canShare &&
+        navigator.canShare({ files: [shareWhatsApp.pendingFile] })
+      ) {
+        const sharePromise = navigator.share({
+          files: [shareWhatsApp.pendingFile],
+          title: `Invoice ${invoiceNumber}`,
+          text: message,
+        });
+
+        shareWhatsApp.pendingFile = null;
+        await sharePromise;
+        return;
+      }
+
+      alert("File sharing is not supported. Downloading your PDF instead.");
+      shareWhatsApp.pendingFile = null;
+    }
+
+    // FIRST TAP: Generate PDF.
     const pdfBlob = await html2pdf()
       .set({
         margin: 10,
@@ -1187,11 +1209,9 @@ async function shareWhatsApp() {
       navigator.canShare &&
       navigator.canShare({ files: [pdfFile] })
     ) {
-      await navigator.share({
-        files: [pdfFile],
-        title: `Invoice ${invoiceNumber}`,
-        text: message,
-      });
+      shareWhatsApp.pendingFile = pdfFile;
+
+      alert("Your PDF is ready! Tap the WhatsApp button again to share it.");
     } else {
       const downloadUrl = URL.createObjectURL(pdfBlob);
       const link = document.createElement("a");
@@ -1209,9 +1229,7 @@ async function shareWhatsApp() {
         "_blank",
       );
 
-      alert(
-        "Your invoice PDF has been downloaded. Attach it manually in WhatsApp.",
-      );
+      alert("PDF downloaded. Attach it manually in WhatsApp.");
     }
   } catch (error) {
     if (error.name !== "AbortError") {
