@@ -1157,6 +1157,16 @@ async function shareWhatsApp() {
   const filename = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_") + ".pdf";
 
   try {
+    // Update all invoice information before PDF generation
+    updatePreview();
+
+    // Allow the browser to finish displaying the invoice
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+      });
+    });
+
     const pdfBlob = await html2pdf()
       .set({
         margin: 10,
