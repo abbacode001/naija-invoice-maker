@@ -501,7 +501,7 @@ async function shareInvoiceWhatsApp() {
   } catch (error) {
     if (error.name !== "AbortError") {
       console.error("PDF sharing error:", error);
-      alert("Unable to generate or share the invoice PDF.");
+      alert("PDF Error: " + error.name + " - " + error.message);
     }
   }
 }
