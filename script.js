@@ -1140,6 +1140,8 @@ async function shareWhatsApp() {
     return;
   }
 
+  updatePreview();
+
   const customerName =
     document.getElementById("customerName").value || "Customer";
 
@@ -1156,11 +1158,17 @@ async function shareWhatsApp() {
 
   const filename = invoiceNumber.replace(/[^a-z0-9-_]/gi, "_") + ".pdf";
 
-  try {
-    // Update all invoice information before PDF generation
-    updatePreview();
+  const originalStyle = invoiceElement.getAttribute("style");
 
-    // Allow the browser to finish displaying the invoice
+  try {
+    // Force a stable document width for PDF capture.
+    invoiceElement.style.width = "794px";
+    invoiceElement.style.maxWidth = "none";
+    invoiceElement.style.minHeight = "auto";
+    invoiceElement.style.overflow = "visible";
+    invoiceElement.style.background = "#ffffff";
+    invoiceElement.style.padding = "45px";
+
     await new Promise((resolve) => {
       requestAnimationFrame(() => {
         requestAnimationFrame(resolve);
@@ -1171,8 +1179,18 @@ async function shareWhatsApp() {
       .set({
         margin: 10,
         filename: filename,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
+        image: {
+          type: "jpeg",
+          quality: 0.98,
+        },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          windowWidth: 900,
+          scrollX: 0,
+          scrollY: 0,
+        },
         jsPDF: {
           unit: "mm",
           format: "a4",
@@ -1181,6 +1199,10 @@ async function shareWhatsApp() {
       })
       .from(invoiceElement)
       .outputPdf("blob");
+
+    if (!pdfBlob || pdfBlob.size < 1000) {
+      throw new Error("The generated invoice PDF is empty.");
+    }
 
     const downloadUrl = URL.createObjectURL(pdfBlob);
     const link = document.createElement("a");
@@ -1201,6 +1223,12 @@ async function shareWhatsApp() {
   } catch (error) {
     console.error("Invoice PDF error:", error);
     alert("PDF generation failed: " + error.message);
+  } finally {
+    if (originalStyle === null) {
+      invoiceElement.removeAttribute("style");
+    } else {
+      invoiceElement.setAttribute("style", originalStyle);
+    }
   }
 }
 
