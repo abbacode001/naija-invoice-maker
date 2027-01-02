@@ -1162,13 +1162,14 @@ async function shareWhatsApp() {
 
   try {
     // Force a stable document width for PDF capture.
-    invoiceElement.style.width = "794px";
-    invoiceElement.style.maxWidth = "none";
+    invoiceElement.style.width = "718px";
+    invoiceElement.style.maxWidth = "718px";
+    invoiceElement.style.minWidth = "718px";
+    invoiceElement.style.boxSizing = "border-box";
     invoiceElement.style.minHeight = "auto";
     invoiceElement.style.overflow = "visible";
     invoiceElement.style.background = "#ffffff";
-    invoiceElement.style.padding = "45px";
-
+    invoiceElement.style.padding = "30px";
     await new Promise((resolve) => {
       requestAnimationFrame(() => {
         requestAnimationFrame(resolve);
@@ -1187,7 +1188,8 @@ async function shareWhatsApp() {
           scale: 2,
           useCORS: true,
           backgroundColor: "#ffffff",
-          windowWidth: 900,
+          windowWidth: 800,
+          windowHeight: 1200,
           scrollX: 0,
           scrollY: 0,
         },
