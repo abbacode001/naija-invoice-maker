@@ -251,54 +251,129 @@
         display: none;
       }
 
-      @media (max-width: 700px) {
-        .invoice-paper {
-          padding: 25px;
-        }
 
-        .invoice-top,
-        .invoice-info {
-          flex-direction: column;
-        }
+@media (max-width: 700px) {
+  .invoice-view-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 15px auto;
+    padding: 0 10px;
+  }
 
-        .invoice-title {
-          text-align: left;
-        }
+  .invoice-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
 
-        .invoice-title h1 {
-          font-size: 30px;
-        }
+  .toolbar-left,
+  .toolbar-right {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
 
-        .items-table {
-          min-width: 650px;
-        }
+  .view-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 5px;
+    font-size: 12px;
+  }
 
-        .table-wrapper {
-          overflow-x: auto;
-        }
-      }
+  .invoice-paper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 18px 14px;
+    overflow: visible;
+  }
 
-      @media print {
-        body {
-          background: white;
-        }
+  .invoice-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
 
-        .invoice-view-container {
-          margin: 0;
-          max-width: none;
-          padding: 0;
-        }
+  .invoice-business {
+    width: 100%;
+    gap: 10px;
+    min-width: 0;
+  }
 
-        .invoice-toolbar {
-          display: none;
-        }
+  .invoice-logo-wrapper,
+  .invoice-business-logo {
+    width: 50px;
+    height: 50px;
+  }
 
-        .invoice-paper {
-          box-shadow: none;
-          border-radius: 0;
-          padding: 20px;
-        }
-      }
+  .business-name {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+
+  .business-details,
+  .customer-details {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .invoice-title {
+    text-align: left;
+  }
+
+  .invoice-title h1 {
+    font-size: 28px;
+  }
+
+  .invoice-info {
+    flex-direction: column;
+    gap: 20px;
+    margin: 22px 0;
+  }
+
+  .info-box {
+    width: 100%;
+  }
+
+  .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .items-table {
+    width: 100%;
+    min-width: 520px;
+  }
+
+  .items-table th,
+  .items-table td {
+    padding: 11px 8px;
+    font-size: 12px;
+  }
+
+  .totals-section {
+    width: 100%;
+  }
+
+  .totals {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .grand-total {
+    font-size: 18px;
+  }
+
+  .notes-section {
+    margin-top: 30px;
+  }
+}
+
+
+      
     </style>
   </head>
 
@@ -312,11 +387,6 @@
             ← Back
           </button>
         </div>
-
-        <div class="toolbar-right">
-          <button type="button" class="view-btn" onclick="goToHistory()">
-            Invoice History
-          </button>
 
           <button type="button" class="view-btn" onclick="editInvoice()">
             ✏️ Edit Invoice
